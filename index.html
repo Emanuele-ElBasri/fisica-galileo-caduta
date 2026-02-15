@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galileo — La Caduta dei Gravi</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  font-family:'Courier Prime','Courier New',monospace;
+  background:
+    radial-gradient(circle at 15% 20%,rgba(101,67,33,.15) 0%,transparent 40%),
+    radial-gradient(circle at 85% 80%,rgba(101,67,33,.12) 0%,transparent 40%),
+    radial-gradient(circle at 50% 50%,rgba(139,90,43,.05) 0%,transparent 60%),
+    linear-gradient(135deg,#f4e4c1 0%,#e8d4b0 25%,#d9bc8c 50%,#e8d4b0 75%,#f4e4c1 100%);
+  min-height:100vh;padding:20px;position:relative;overflow-x:hidden
+}
+body::before{
+  content:'';position:fixed;top:0;left:0;right:0;bottom:0;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 1px,rgba(101,67,33,.03) 1px,rgba(101,67,33,.03) 2px),
+    repeating-linear-gradient(90deg,transparent,transparent 1px,rgba(101,67,33,.02) 1px,rgba(101,67,33,.02) 2px);
+  pointer-events:none;z-index:0
+}
+
+.gear{position:fixed;color:rgba(139,90,43,.15);font-size:120px;animation:rotate 20s linear infinite;pointer-events:none;z-index:0;text-shadow:2px 2px 4px rgba(0,0,0,.1)}
+.gear1{top:5%;left:3%;animation-duration:25s}
+.gear2{top:60%;right:5%;font-size:150px;animation-duration:30s;animation-direction:reverse}
+.gear3{bottom:10%;left:8%;font-size:90px;animation-duration:20s;animation-direction:reverse}
+.gear4{top:30%;right:15%;font-size:70px;animation-duration:18s}
+@keyframes rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.container{
+  max-width:1100px;margin:40px auto;
+  background:linear-gradient(135deg,rgba(232,212,176,.95) 0%,rgba(217,188,140,.95) 100%);
+  border:6px solid #8b5a2b;
+  box-shadow:0 0 0 2px #654321,0 0 0 4px #8b5a2b,0 20px 50px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 100px rgba(139,90,43,.08);
+  padding:50px 40px 40px;position:relative;z-index:1
+}
+
+.rivet{position:absolute;width:16px;height:16px;background:radial-gradient(circle,#8b6914 0%,#5d4610 100%);border-radius:50%;border:2px solid #654321;box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.3)}
+.rivet.tl{top:8px;left:8px}.rivet.tr{top:8px;right:8px}.rivet.bl{bottom:8px;left:8px}.rivet.br{bottom:8px;right:8px}
+
+header{text-align:center;margin-bottom:22px;padding-bottom:18px;border-bottom:4px solid #8b5a2b}
+h1{font-family:'IM Fell English',serif;font-size:2.3em;color:#4a3020;margin-bottom:8px;text-shadow:2px 2px 4px rgba(0,0,0,.2);font-style:italic;letter-spacing:2px}
+h1::before{content:'⚙ ';font-style:normal;color:#8b5a2b}
+h1::after{content:' ⚙';font-style:normal;color:#8b5a2b}
+.subtitle{font-size:1em;color:#6d4a2a;font-style:italic;margin-top:8px}
+
+/* ========== MAIN LAYOUT ========== */
+.main-layout{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start}
+
+/* ========== SIMULATION PANEL ========== */
+.sim-panel{
+  background:linear-gradient(135deg,rgba(255,248,230,.6) 0%,rgba(245,235,210,.6) 100%);
+  border:4px solid #8b5a2b;border-radius:8px;padding:18px;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.1),0 4px 15px rgba(0,0,0,.2);
+  display:flex;flex-direction:column;gap:12px
+}
+.sim-title{
+  font-family:'IM Fell English',serif;color:#4a3020;font-size:1.15em;
+  border-bottom:2px solid #8b5a2b;padding-bottom:7px;text-align:center
+}
+
+/* Canvas simulation area */
+#simCanvas{
+  width:100%;
+  background:linear-gradient(180deg,#c8e8f8 0%,#9fd4f0 40%,#7bc0e8 100%);
+  border:3px solid #a0774a;border-radius:6px;display:block;cursor:default
+}
+
+/* Progress bar */
+.time-bar-wrap{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Courier Prime',monospace;font-size:.85em;color:#4a3020
+}
+.time-bar-bg{
+  flex:1;height:12px;background:rgba(139,90,43,.2);border:2px solid #8b5a2b;
+  border-radius:6px;overflow:hidden
+}
+.time-bar-fill{
+  height:100%;background:linear-gradient(90deg,#8b6914,#d4a520);
+  width:0%;transition:width .05s linear;border-radius:4px
+}
+#timeLabel{min-width:70px;text-align:right}
+
+/* ========== CONTROL PANEL ========== */
+.control-panel{
+  background:linear-gradient(135deg,rgba(232,212,176,.8) 0%,rgba(217,188,140,.8) 100%);
+  border:3px solid #8b5a2b;border-radius:8px;padding:18px;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.1);
+  display:flex;flex-direction:column;gap:14px
+}
+.ctrl-section{
+  padding:14px;background:rgba(255,248,230,.5);border:2px solid #a0774a;border-radius:6px
+}
+.ctrl-section h3{
+  font-family:'IM Fell English',serif;color:#4a3020;font-size:1.05em;
+  border-bottom:2px solid #8b5a2b;padding-bottom:6px;margin-bottom:12px
+}
+
+/* Air toggle */
+.air-toggle-wrap{
+  display:flex;align-items:center;
+  background:linear-gradient(135deg,#3a2010 0%,#5d3a18 100%);
+  border:3px solid #8b5a2b;border-radius:50px;padding:4px;
+  box-shadow:0 4px 12px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);
+  position:relative;width:fit-content
+}
+.air-toggle-opt{
+  padding:7px 20px;border-radius:44px;
+  font-family:'Special Elite',monospace;font-size:.82em;
+  letter-spacing:1px;text-transform:uppercase;cursor:pointer;
+  border:none;background:transparent;transition:color .3s;
+  position:relative;z-index:2;color:rgba(255,255,255,.45)
+}
+.air-toggle-opt.active{color:#fff}
+.air-slider{
+  position:absolute;top:4px;height:calc(100% - 8px);
+  background:linear-gradient(135deg,#8b6914 0%,#b8860b 50%,#d4a520 100%);
+  border-radius:44px;
+  box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25);
+  transition:left .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1);
+  z-index:1
+}
+.air-status{
+  font-size:.82em;color:#6d4a2a;font-style:italic;margin-top:8px;text-align:center
+}
+
+/* Object selector */
+.obj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.obj-btn{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 4px;border:2px solid #a0774a;border-radius:6px;
+  background:rgba(255,255,255,.4);cursor:pointer;transition:all .2s;
+  font-family:'Courier Prime',monospace;font-size:.72em;color:#4a3020;
+  user-select:none
+}
+.obj-btn:hover{background:rgba(139,90,43,.15);border-color:#8b5a2b}
+.obj-btn.selected{
+  background:rgba(139,90,43,.25);border-color:#654321;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.15),0 0 0 2px #d4a520
+}
+.obj-btn svg{width:36px;height:36px}
+.obj-name{font-weight:bold;text-align:center;line-height:1.2}
+.obj-mass{color:#8b5a2b;font-style:italic}
+
+/* Formula box */
+.formula-box{
+  background:rgba(139,90,43,.12);border:2px solid #8b5a2b;border-radius:5px;
+  padding:10px 14px;text-align:center;
+  font-family:'Courier Prime',monospace;font-size:1.05em;color:#4a3020;
+  font-weight:bold;letter-spacing:1px;margin-bottom:6px
+}
+.formula-sub{font-size:.8em;color:#6d4a2a;font-style:italic;text-align:center}
+
+/* Readout */
+.readout-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.readout-cell{
+  background:rgba(255,255,255,.6);border:2px solid #a0774a;border-radius:5px;
+  padding:8px;text-align:center
+}
+.readout-label{font-size:.72em;color:#6d4a2a;font-style:italic;display:block}
+.readout-val{font-size:1.1em;font-weight:bold;color:#4a3020;font-family:'Courier Prime',monospace}
+
+/* Big button */
+.btn-primary{
+  width:100%;padding:11px;
+  background:linear-gradient(135deg,#8b6914 0%,#b8860b 50%,#d4a520 100%);
+  border:3px solid #654321;border-radius:8px;
+  font-family:'Special Elite',monospace;font-size:.95em;
+  color:#fff;letter-spacing:2px;text-transform:uppercase;
+  cursor:pointer;text-shadow:1px 1px 2px rgba(0,0,0,.4);
+  box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.2);
+  transition:all .2s;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Verdict banner */
+.verdict{
+  padding:12px 16px;border-radius:6px;text-align:center;
+  font-family:'IM Fell English',serif;font-size:1em;
+  border:2px solid;display:none;line-height:1.5
+}
+.verdict.show{display:block}
+.verdict.aristotle{background:rgba(180,60,40,.12);border-color:#b43c28;color:#7a2010}
+.verdict.galileo{background:rgba(60,130,60,.12);border-color:#3c8028;color:#1a5010}
+
+/* Quiz mode */
+.quiz-panel{
+  padding:14px;background:rgba(255,248,230,.5);border:2px solid #a0774a;border-radius:6px
+}
+.quiz-panel h3{font-family:'IM Fell English',serif;color:#4a3020;font-size:1.05em;border-bottom:2px solid #8b5a2b;padding-bottom:6px;margin-bottom:12px}
+.quiz-question{font-size:.9em;color:#4a3020;margin-bottom:10px;font-style:italic}
+.quiz-btns{display:flex;flex-direction:column;gap:6px}
+.quiz-btn{
+  padding:8px 12px;border:2px solid #a0774a;border-radius:5px;
+  background:rgba(255,255,255,.5);cursor:pointer;text-align:left;
+  font-family:'Courier Prime',monospace;font-size:.85em;color:#4a3020;
+  transition:all .2s
+}
+.quiz-btn:hover{background:rgba(139,90,43,.15);border-color:#8b5a2b}
+.quiz-btn.correct{background:rgba(60,130,60,.2);border-color:#3c8028;color:#1a5010}
+.quiz-btn.wrong{background:rgba(180,60,40,.15);border-color:#b43c28;color:#7a2010}
+.quiz-feedback{font-size:.82em;margin-top:8px;font-style:italic;color:#4a3020;line-height:1.4;display:none}
+.quiz-feedback.show{display:block}
+
+/* Mode toggle */
+.mode-wrap{display:flex;justify-content:center;margin-bottom:4px}
+.mode-toggle-wrap{
+  display:flex;align-items:center;
+  background:linear-gradient(135deg,#3a2010 0%,#5d3a18 100%);
+  border:3px solid #8b5a2b;border-radius:50px;padding:4px;
+  box-shadow:0 4px 12px rgba(0,0,0,.4);
+  position:relative
+}
+.mode-opt{
+  padding:7px 20px;border-radius:44px;
+  font-family:'Special Elite',monospace;font-size:.8em;
+  letter-spacing:1px;text-transform:uppercase;cursor:pointer;
+  border:none;background:transparent;transition:color .3s;
+  position:relative;z-index:2;color:rgba(255,255,255,.45)
+}
+.mode-opt.active{color:#fff}
+.mode-slider{
+  position:absolute;top:4px;height:calc(100% - 8px);
+  background:linear-gradient(135deg,#8b6914 0%,#b8860b 50%,#d4a520 100%);
+  border-radius:44px;
+  box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25);
+  transition:left .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1);
+  z-index:1
+}
+
+/* Responsive */
+@media(max-width:800px){
+  .main-layout{grid-template-columns:1fr}
+  .container{padding:30px 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="gear gear1">⚙</div>
+<div class="gear gear2">⚙</div>
+<div class="gear gear3">⚙</div>
+<div class="gear gear4">⚙</div>
+
+<div class="container">
+  <div class="rivet tl"></div>
+  <div class="rivet tr"></div>
+  <div class="rivet bl"></div>
+  <div class="rivet br"></div>
+
+  <header>
+    <h1>Galileo — La Caduta dei Gravi</h1>
+    <div class="subtitle">I.C. "C.Puddu", Corso di Fisica - prof. El Basri</div>
+    <div class="subtitle">Meccanica classica · Caduta libera · Torre di Pisa</div>
+  </header>
+
+  <!-- Mode toggle: Osserva / Quiz -->
+  <div class="mode-wrap">
+    <div class="mode-toggle-wrap" id="modeToggle">
+      <button class="mode-opt active" id="modeOsserva" onclick="setMode('osserva')">Osserva</button>
+      <button class="mode-opt" id="modeQuiz" onclick="setMode('quiz')">Quiz</button>
+      <div class="mode-slider" id="modeSlider"></div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+
+    <!-- LEFT: Simulation canvas -->
+    <div class="sim-panel">
+      <div class="sim-title">⚙ Simulazione della Caduta ⚙</div>
+      <canvas id="simCanvas" width="600" height="520"></canvas>
+      <div class="time-bar-wrap">
+        <span style="font-size:.8em;color:#6d4a2a">Avanzamento:</span>
+        <div class="time-bar-bg"><div class="time-bar-fill" id="timeBarFill"></div></div>
+        <span id="timeLabel">t = 0.00 s</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Controls -->
+    <div class="control-panel">
+
+      <!-- Aria toggle -->
+      <div class="ctrl-section">
+        <h3>⚙ Resistenza dell'Aria</h3>
+        <div style="display:flex;justify-content:center">
+          <div class="air-toggle-wrap" id="airToggle">
+            <button class="air-toggle-opt active" id="airOff" onclick="setAir(false)">Vuoto</button>
+            <button class="air-toggle-opt" id="airOn" onclick="setAir(true)">Aria</button>
+            <div class="air-slider" id="airSlider"></div>
+          </div>
+        </div>
+        <div class="air-status" id="airStatus">
+          🔬 <em>Vuoto ideale</em> — tutti i corpi cadono ugualmente
+        </div>
+      </div>
+
+      <!-- Oggetto 1 -->
+      <div class="ctrl-section">
+        <h3>⚙ Oggetto 1 — Sinistra</h3>
+        <div class="obj-grid" id="objGrid1"></div>
+      </div>
+
+      <!-- Oggetto 2 -->
+      <div class="ctrl-section">
+        <h3>⚙ Oggetto 2 — Destra</h3>
+        <div class="obj-grid" id="objGrid2"></div>
+      </div>
+
+      <!-- Readout -->
+      <div class="ctrl-section" id="readoutSection">
+        <h3>⚙ Misure in Tempo Reale</h3>
+        <div class="formula-box">h = ½ · g · t²</div>
+        <div class="formula-sub">g = 9.81 m/s² (caduta libera)</div>
+        <div class="readout-grid" style="margin-top:10px">
+          <div class="readout-cell">
+            <span class="readout-label">Tempo</span>
+            <span class="readout-val" id="rTime">0.00 s</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Altezza caduta</span>
+            <span class="readout-val" id="rHeight">0.0 m</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Velocità Obj 1</span>
+            <span class="readout-val" id="rV1">0.0 m/s</span>
+          </div>
+          <div class="readout-cell">
+            <span class="readout-label">Velocità Obj 2</span>
+            <span class="readout-val" id="rV2">0.0 m/s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz panel (hidden by default) -->
+      <div class="quiz-panel" id="quizPanel" style="display:none">
+        <h3>⚙ Domanda</h3>
+        <div class="quiz-question" id="quizQ"></div>
+        <div class="quiz-btns" id="quizBtns"></div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+      </div>
+
+      <!-- Verdict -->
+      <div class="verdict" id="verdict"></div>
+
+      <!-- Buttons -->
+      <button class="btn-primary" id="btnLascia" onclick="startDrop()">⚙ Lascia Cadere ⚙</button>
+      <button class="btn-primary" id="btnReset" onclick="resetSim()" style="background:linear-gradient(135deg,#5d3a18,#8b5a2b);display:none">↺ Nuova Prova</button>
+
+    </div><!-- end control-panel -->
+  </div><!-- end main-layout -->
+</div><!-- end container -->
+
+<script>
+// ===================== SVG DEFS =====================
+// New clean tower SVG (Torre di Pisa — geometrica, si renderizza bene)
+const TOWER_SVG = `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><path fill="#d4c5a9" d="M264.934 22.004l-5.92 29.412 29.412 5.92 1.383-6.863a9 9 0 0 1 8.699-7.35 9 9 0 0 1 8.943 10.9l-1.38 6.864 29.411 5.918 5.92-29.412-76.468-15.39zm-25.155 43.9L230.703 111l13.725 2.764 4.539-22.55a9 9 0 0 1 8.699-7.347c5.796-.095 10.169 5.233 8.945 10.899l-4.539 22.548 13.727 2.762 4.539-22.549a9 9 0 0 1 8.7-7.347c5.796-.096 10.17 5.234 8.944 10.9l-4.539 22.547 13.727 2.762 4.539-22.547a9 9 0 0 1 8.7-7.348c5.794-.094 10.166 5.234 8.943 10.899l-4.538 22.548 13.727 2.762 9.076-45.096L239.78 65.904zm-12.627 62.742l-9.076 45.096 13.725 2.764 4.539-22.549a9 9 0 0 1 8.7-7.348c5.794-.094 10.166 5.234 8.942 10.899l-4.537 22.549 13.727 2.761 4.537-22.548a9 9 0 0 1 8.7-7.348c5.795-.096 10.168 5.233 8.945 10.898l-4.538 22.55 13.727 2.76 4.537-22.546a9 9 0 0 1 8.7-7.348c5.795-.095 10.168 5.233 8.945 10.899l-4.538 22.549 13.727 2.761 9.076-45.095c-42.153-8.353-68.636-13.815-107.838-21.704zm-12.629 62.743l-9.076 45.095 13.727 2.762 4.537-22.547a9 9 0 0 1 8.7-7.35c5.796-.095 10.17 5.234 8.944 10.901l-4.537 22.549 13.727 2.762 4.537-22.55a9 9 0 0 1 8.7-7.347c5.795-.095 10.168 5.233 8.945 10.899l-4.538 22.548 13.727 2.762 4.537-22.547a9 9 0 0 1 8.7-7.347c5.795-.096 10.168 5.232 8.945 10.898l-4.537 22.549 13.724 2.762 9.076-45.096c-36.53-7.244-72.7-14.626-107.838-21.703zm-12.627 62.74l-9.076 45.096 13.727 2.763 4.537-22.549a9 9 0 0 1 8.7-7.347c5.796-.096 10.17 5.234 8.945 10.9l-4.54 22.547 13.727 2.764 4.54-22.55a9 9 0 0 1 8.698-7.347c5.796-.095 10.17 5.233 8.946 10.899l-4.54 22.549 13.727 2.761 4.54-22.547a9 9 0 0 1 8.698-7.35c5.797-.095 10.17 5.235 8.946 10.901l-4.54 22.549 13.727 2.762 9.076-45.096c-36.344-7.205-74.38-14.962-107.838-21.705zM189.27 316.87l-9.077 45.096 13.725 2.763 4.539-22.548a9 9 0 0 1 8.7-7.348c5.795-.095 10.168 5.233 8.945 10.898l-4.54 22.55 13.727 2.763 4.54-22.549a9 9 0 0 1 8.698-7.348c5.796-.095 10.17 5.233 8.946 10.899l-4.54 22.549 13.727 2.761 4.54-22.548a9 9 0 0 1 8.698-7.348c5.797-.096 10.17 5.234 8.946 10.9l-4.54 22.55 13.725 2.76 9.076-45.095c-36.669-7.268-75.812-15.256-107.835-21.705zm-12.63 62.742l-9.076 45.096 13.727 2.764 4.54-22.55a9 9 0 0 1 8.698-7.347c5.796-.095 10.17 5.233 8.946 10.899l-4.54 22.548 13.727 2.764 4.54-22.549a9 9 0 0 1 8.698-7.347c5.796-.096 10.17 5.232 8.946 10.898l-4.54 22.549 13.727 2.762 4.54-22.55a9 9 0 0 1 8.698-7.347c5.797-.096 10.17 5.234 8.946 10.9l-4.54 22.55 13.725 2.761 9.077-45.096c-36.342-7.209-70.194-14.127-107.838-21.705zm-12.626 62.742L157.444 475H22v18h178.28l.251.05.012-.05H490v-18H269.37l2.482-10.941c-36.672-7.27-75.822-15.258-107.838-21.704zm17.888 17.963c5.795-.094 10.167 5.234 8.944 10.899l-.801 3.783h-18.318l1.476-7.334a9 9 0 0 1 8.7-7.348zm31.37 6.313c4.918-.081 8.798 3.746 9.117 8.369h-18.032l.217-1.02a9 9 0 0 1 8.697-7.35z"/></svg>`;
+
+const OBJECTS = [
+  {
+    id:'rock', name:'Sasso', mass:2.0, drag:0.3,
+    color:'#7a7068',
+    svg:`<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="rg1" x1="87.6" y1="21" x2="41.5" y2="138" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9e958e"/><stop offset=".46" stop-color="#8e8884"/><stop offset="1" stop-color="#757575"/></linearGradient></defs><path d="M8.93 90.74c-.53-1.25-1.04-2.5-1.54-3.75c-3.77-9.51.96-18.09 5.18-26.49l6.12-12.16c1.23-2.45 3.12-4.51 5.44-5.95l17.6-10.92l17.39-17.98a8.147 8.147 0 0 1 3.97-2.27l11.84-2.86c5.73-1.37 8.19-1.15 10.04 1.48c6.41 9.1 10.7 16.59 16.41 25.66c3.11 4.94 10.29 16.29 10.74 17.04c1.38 2.32.82 4.26.77 6.92c-.12 6.13.96 12.29 3.2 18c.67 1.7 1.44 3.38 1.79 5.17c.32 1.61-.11 11.84-.44 15.3c-.27 2.81-6.91 13.3-9.29 14.57c-2.62 1.4-22.04 8.54-26.33 9.76s-22.89-3.03-32.55-4.51c-5.97-.91-11.95-1.83-17.92-2.74c-5.18-.79-10.33-.19-13.23-5.42c-3.41-6.12-6.47-12.41-9.19-18.85z" fill="url(#rg1)"/></svg>`
+  },
+  {
+    id:'cannonball', name:'Cannone', mass:5.0, drag:0.05,
+    color:'#222',
+    svg:`<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="16" r="14" fill="#333"/><ellipse cx="11" cy="11" rx="4" ry="3" fill="#555" opacity=".5"/></svg>`
+  },
+  {
+    id:'bowling', name:'Bowling', mass:4.0, drag:0.08,
+    color:'#546a79',
+    svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><circle cx="256" cy="256" r="248" fill="#546A79"/><circle cx="172" cy="182" r="32" fill="#E7ECED"/><circle cx="256" cy="87" r="32" fill="#E7ECED"/><circle cx="340" cy="182" r="32" fill="#E7ECED"/></svg>`
+  },
+  {
+    id:'leaf', name:'Foglia', mass:0.002, drag:2.5,
+    color:'#4a9a30',
+    svg:`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path fill="#80D25B" d="M42.1561026,48.217237 C50.904695,48.217237 59.3530187,39.6818331 59.3530187,30.9332407 C59.3530187,22.1846483 45.1894084,-1.74228695 45.1894084,-1.74228695 C45.1894084,-1.74228695 28.1191741,20.3680678 27.0857195,29.7665352 C26.0522649,39.1650025 33.4075102,48.217237 42.1561026,48.217237 Z" transform="rotate(36 43.17 23.237)"/><path stroke="#22BA8E" stroke-linecap="round" stroke-width="3" d="M49.7607359,15.8672252 C49.7607359,15.8672252 35.1835686,24.8145106 29.8825517,41.2933444 C24.5815349,57.7721783 8.88191352,55.9007026 8.88191352,55.9007026"/></g></svg>`
+  },
+  {
+    id:'soccer', name:'Pallone', mass:0.43, drag:0.4,
+    color:'#333',
+    svg:`<svg viewBox="0 0 122.88 122.88" xmlns="http://www.w3.org/2000/svg"><circle cx="61.44" cy="61.44" r="61.44" fill="#fff"/><path fill="#333" d="M61.44,0c16.97,0,32.33,6.88,43.44,18c11.12,11.12,18,26.48,18,43.44c0,16.97-6.88,32.33-18,43.44 c-11.12,11.12-26.48,18-43.44,18S29.11,116,18,104.88C6.88,93.77,0,78.41,0,61.44C0,44.47,6.88,29.11,18,18 C29.11,6.88,44.47,0,61.44,0L61.44,0z M76.85,117.08L76.73,117l6.89-23.09L69.41,78.15L52.66,78L39.38,94.62l6.66,22.32l-0.15,0.1 c4.95,1.38,10.16,2.12,15.55,2.12C66.78,119.16,71.95,118.44,76.85,117.08L76.85,117.08z M12.22,91.61l24.34,0.12L49.28,75.8 l-5.26-16.12l-21.42-9.3L3.78,64.08C4.23,74.14,7.26,83.53,12.22,91.61L12.22,91.61z M16.77,24.88l7.4,22.14l19.98,8.68 l15.44-11.97V20.94L40.51,7.63c-7.52,2.93-14.28,7.39-19.89,13C19.27,21.98,17.98,23.4,16.77,24.88L16.77,24.88z M81.7,7.37 L63.3,20.77V43.7L77.8,54.91l20.81-8.92l7.18-21.49c-1.12-1.35-2.3-2.64-3.54-3.88C96.48,14.85,89.49,10.29,81.7,7.37L81.7,7.37z M119.09,64.36l-0.02,0.01L99.09,49.82l-19.81,8.49l-6.08,18.03l13.73,15.23c0.06,0.06,0.09,0.13,0.11,0.21l23.6-0.11 C115.56,83.65,118.59,74.34,119.09,64.36L119.09,64.36z"/></svg>`
+  },
+  {
+    id:'wool', name:'Gomitolo', mass:0.05, drag:1.8,
+    color:'#967adc',
+    svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><circle cx="213" cy="267" r="213" fill="#AC92EB"/><path d="M270,61c-14,14-46,47-78,99c-25,40-45,82-60,126c-18,52-28,107-31,163c7,4,14,8,21,11c0.25-0.843,0.406-1.749,0.438-2.671c1.906-55.826,11.906-110.903,29.733-163.666c14.281-42.279,33.577-83.192,57.373-121.612c32.499-52.467,67.294-89.637,81.169-101.964z" fill="#967ADC"/></svg>`
+  }
+];
+
+// ===================== STATE =====================
+const g = 9.81;
+const FALL_HEIGHT = 55; // metres (real scale for Torre di Pisa ~55m)
+const SIM_DURATION = () => Math.sqrt(2 * FALL_HEIGHT / g); // vacuum time
+
+let airOn = false;
+let obj1 = OBJECTS[0]; // sasso
+let obj2 = OBJECTS[1]; // palla di cannone
+let animId = null;
+let startTime = null;
+let running = false;
+let finished = false;
+let mode = 'osserva';
+let quizAnswered = false;
+
+// ===================== CANVAS SETUP =====================
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+// Resize canvas to match display
+function resizeCanvas(){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  drawStatic(0, 0);
+}
+
+// ===================== TOWER: inline SVG rendered to offscreen canvas =====================
+let towerOffscreen = null;
+
+function buildTowerOffscreen() {
+  const img = new Image();
+  img.onload = () => {
+    const oc = document.createElement('canvas');
+    oc.width = 512; oc.height = 512;
+    oc.getContext('2d').drawImage(img, 0, 0, 512, 512);
+    towerOffscreen = oc;
+    drawStatic(0, 0);
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOWER_SVG);
+}
+
+// ===================== OBJECT IMAGES =====================
+const objImages = {};
+OBJECTS.forEach(o => {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.svg);
+  objImages[o.id] = img;
+});
+
+// ===================== PHYSICS =====================
+// Returns fall fraction [0..1] for an object at time t
+function fallFraction(obj, t) {
+  if (!airOn) {
+    // vacuum: h = ½gt²  →  fraction = t/T_total  clamped
+    const T = SIM_DURATION();
+    return Math.min(t / T, 1);
+  } else {
+    // with air: terminal velocity depends on mass & drag
+    // v_term = sqrt(2mg/ρCdA) — we simplify: v_term ∝ sqrt(mass/drag)
+    const vTerm = Math.sqrt(obj.mass / obj.drag) * 15; // scaled
+    // y(t) = v_term * t - (v_term²/g)*(1-e^(-gt/v_term))
+    const tau = vTerm / g;
+    const y = vTerm * t - vTerm * tau * (1 - Math.exp(-t / tau));
+    return Math.min(y / FALL_HEIGHT, 1);
+  }
+}
+
+function velocityAt(obj, t) {
+  if (!airOn) {
+    return Math.min(g * t, Math.sqrt(2 * g * FALL_HEIGHT));
+  } else {
+    const vTerm = Math.sqrt(obj.mass / obj.drag) * 15;
+    const tau = vTerm / g;
+    return vTerm * (1 - Math.exp(-t / tau));
+  }
+}
+
+// ===================== DRAW =====================
+function drawStatic(frac1, frac2, t) {
+  const W = canvas.getBoundingClientRect().width;
+  const H = canvas.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#c8e8f8');
+  sky.addColorStop(0.6, '#9fd4f0');
+  sky.addColorStop(1, '#7bc0e8');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Ground
+  const groundY = H * 0.9;
+  ctx.fillStyle = '#8b6914';
+  ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = '#6b4f0f';
+  ctx.fillRect(0, groundY, W, 4);
+
+  // Grass tuft
+  ctx.fillStyle = '#5a8a30';
+  for(let x = 20; x < W - 20; x += 18) {
+    ctx.beginPath();
+    ctx.moveTo(x, groundY);
+    ctx.lineTo(x - 5, groundY - 8);
+    ctx.lineTo(x + 5, groundY - 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Tower — new SVG è 512x512 (quadrato), la torre occupa ~x:155-350, y:22-493
+  // Altezza visiva = (493-22)/512 ≈ 92% del viewBox
+  // La rendiamo alta ~78% del canvas, centrata
+  const towerH = H * 0.78;
+  const towerW = towerH; // viewBox quadrato
+  const towerX = W * 0.5 - towerW * 0.5;
+  const towerTopY = groundY - towerH;
+
+  if(towerOffscreen) {
+    ctx.drawImage(towerOffscreen, towerX, towerTopY, towerW, towerH);
+  }
+
+  // Cima torre nel SVG ≈ y:22/512 → in canvas
+  const releaseY = towerTopY + (22 / 512) * towerH + 4;
+  const landY = groundY - 14;
+  const fallRange = landY - releaseY;
+
+  const objSize = Math.max(28, Math.min(42, W * 0.07));
+
+  // X posizioni: oggetto 1 a sinistra, oggetto 2 a destra
+  // La torre nel SVG occupa la fascia centrale ~x:155-350/512
+  // Quindi lasciamo spazio ai lati
+  const xL = towerX + (155 / 512) * towerW - objSize - 12;
+  const xR = towerX + (350 / 512) * towerW + 12;
+
+  // Draw objects
+  drawObject(obj1, xL, releaseY + fallRange * frac1, objSize, frac1 >= 1, false);
+  drawObject(obj2, xR, releaseY + fallRange * frac2, objSize, frac2 >= 1, true);
+
+  // Labels under objects (when landed)
+  if(frac1 >= 1 || frac2 >= 1) {
+    ctx.font = 'bold 11px Courier Prime';
+    ctx.textAlign = 'center';
+    if(frac1 >= 1) {
+      ctx.fillStyle = 'rgba(60,30,10,.8)';
+      ctx.fillText(obj1.name, xL + objSize/2, landY + 14);
+    }
+    if(frac2 >= 1) {
+      ctx.fillStyle = 'rgba(60,30,10,.8)';
+      ctx.fillText(obj2.name, xR + objSize/2, landY + 14);
+    }
+  }
+
+  // Time readout on canvas
+  if(t !== undefined && t > 0) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,248,230,.85)';
+    ctx.strokeStyle = '#8b5a2b';
+    ctx.lineWidth = 1.5;
+    const tx = 10, ty = 10, tw = 110, th = 42;
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, tw, th, 5);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle = '#4a3020';
+    ctx.font = 'bold 11px Courier Prime';
+    ctx.textAlign = 'left';
+    ctx.fillText(`t = ${t.toFixed(2)} s`, tx + 8, ty + 17);
+    const h = Math.min(0.5 * g * t * t, FALL_HEIGHT);
+    ctx.fillText(`h = ${h.toFixed(1)} m`, tx + 8, ty + 33);
+    ctx.restore();
+  }
+
+  // Impact effects
+  if(frac1 >= 1) drawImpact(xL + objSize/2, landY, '#c8a040');
+  if(frac2 >= 1) drawImpact(xR + objSize/2, landY, '#c8a040');
+}
+
+function drawObject(obj, x, y, size, landed, flip) {
+  ctx.save();
+  if(landed) {
+    // Squish on landing
+    ctx.translate(x + size/2, y + size);
+    ctx.scale(1.3, 0.5);
+    ctx.translate(-(x + size/2), -(y + size));
+  }
+  if(objImages[obj.id] && objImages[obj.id].complete) {
+    ctx.drawImage(objImages[obj.id], x, y, size, size);
+  } else {
+    ctx.fillStyle = obj.color;
+    ctx.beginPath();
+    ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Shadow
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
+  ctx.beginPath();
+  ctx.ellipse(x + size/2, y + size + 2, size/2, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawImpact(x, y, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.5;
+  for(let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2 + 0.3;
+    const r = 12 + i * 3;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(angle) * 6, y + Math.sin(angle) * 3);
+    ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r * 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ===================== ANIMATION =====================
+function startDrop() {
+  if(running) return;
+
+  // Quiz mode: must answer first
+  if(mode === 'quiz' && !quizAnswered) {
+    showQuiz();
+    return;
+  }
+
+  running = true;
+  finished = false;
+  startTime = null;
+  document.getElementById('btnLascia').disabled = true;
+  document.getElementById('verdict').classList.remove('show');
+
+  requestAnimationFrame(function loop(ts) {
+    if(!startTime) startTime = ts;
+    const elapsed = (ts - startTime) / 1000;
+
+    const f1 = fallFraction(obj1, elapsed);
+    const f2 = fallFraction(obj2, elapsed);
+    const t = elapsed;
+
+    drawStatic(f1, f2, t);
+
+    // Update time bar
+    const T = SIM_DURATION() * (airOn ? 2.5 : 1);
+    document.getElementById('timeBarFill').style.width = Math.min(100, elapsed / T * 100) + '%';
+    document.getElementById('timeLabel').textContent = 't = ' + t.toFixed(2) + ' s';
+
+    // Update readouts
+    document.getElementById('rTime').textContent = t.toFixed(2) + ' s';
+    const hNow = Math.min(0.5 * g * t * t, FALL_HEIGHT);
+    document.getElementById('rHeight').textContent = hNow.toFixed(1) + ' m';
+    document.getElementById('rV1').textContent = velocityAt(obj1, t).toFixed(1) + ' m/s';
+    document.getElementById('rV2').textContent = velocityAt(obj2, t).toFixed(1) + ' m/s';
+
+    if(f1 < 1 || f2 < 1) {
+      animId = requestAnimationFrame(loop);
+    } else {
+      // Both landed
+      running = false;
+      finished = true;
+      showVerdict(f1, f2);
+      document.getElementById('btnReset').style.display = 'block';
+    }
+  });
+}
+
+function showVerdict(f1, f2) {
+  const vEl = document.getElementById('verdict');
+  // In vacuum: both should land at same time; with air: heavy lands first
+  if(!airOn) {
+    vEl.className = 'verdict galileo show';
+    vEl.innerHTML = `✓ <strong>Galileo aveva ragione!</strong><br>
+    Nel vuoto, tutti i corpi cadono alla stessa velocità, indipendentemente dalla massa.<br>
+    <em>h = ½ · g · t²</em> — la massa non compare!`;
+  } else {
+    // Compare terminal velocities
+    const vT1 = Math.sqrt(obj1.mass / obj1.drag);
+    const vT2 = Math.sqrt(obj2.mass / obj2.drag);
+    const heavier = vT1 > vT2 ? obj1 : obj2;
+    const lighter = vT1 > vT2 ? obj2 : obj1;
+    vEl.className = 'verdict aristotle show';
+    vEl.innerHTML = `⚠ <strong>Con l'aria la situazione cambia!</strong><br>
+    Il <em>${heavier.name}</em> è più denso e subisce meno resistenza relativa: cade più velocemente.<br>
+    <em>Ecco perché Aristotele sembrava avere ragione — ma sbagliava nel principio!</em>`;
+  }
+}
+
+function resetSim() {
+  cancelAnimationFrame(animId);
+  running = false;
+  finished = false;
+  startTime = null;
+  quizAnswered = false;
+  document.getElementById('timeBarFill').style.width = '0%';
+  document.getElementById('timeLabel').textContent = 't = 0.00 s';
+  document.getElementById('rTime').textContent = '0.00 s';
+  document.getElementById('rHeight').textContent = '0.0 m';
+  document.getElementById('rV1').textContent = '0.0 m/s';
+  document.getElementById('rV2').textContent = '0.0 m/s';
+  document.getElementById('verdict').classList.remove('show');
+  document.getElementById('btnLascia').disabled = false;
+  document.getElementById('btnReset').style.display = 'none';
+  if(mode === 'quiz') {
+    setupQuiz();
+    document.getElementById('btnLascia').disabled = true;
+  }
+  drawStatic(0, 0);
+}
+
+// ===================== AIR TOGGLE =====================
+function setAir(on) {
+  airOn = on;
+  const sl = document.getElementById('airSlider');
+  const offBtn = document.getElementById('airOff');
+  const onBtn = document.getElementById('airOn');
+
+  if(on) {
+    onBtn.classList.add('active'); offBtn.classList.remove('active');
+    sl.style.left = onBtn.offsetLeft - 4 + 'px';
+    sl.style.width = onBtn.offsetWidth + 8 + 'px';
+    document.getElementById('airStatus').innerHTML = '💨 <em>Aria presente</em> — la resistenza influenza la caduta';
+  } else {
+    offBtn.classList.add('active'); onBtn.classList.remove('active');
+    sl.style.left = offBtn.offsetLeft - 4 + 'px';
+    sl.style.width = offBtn.offsetWidth + 8 + 'px';
+    document.getElementById('airStatus').innerHTML = '🔬 <em>Vuoto ideale</em> — tutti i corpi cadono ugualmente';
+  }
+
+  if(!running) drawStatic(0, 0);
+  if(mode === 'quiz' && !quizAnswered) setupQuiz();
+}
+
+// ===================== OBJECT GRIDS =====================
+function buildObjGrid(gridId, selectedId, onSelect) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+  OBJECTS.forEach(obj => {
+    const btn = document.createElement('div');
+    btn.className = 'obj-btn' + (obj.id === selectedId ? ' selected' : '');
+    btn.innerHTML = `
+      <div style="width:38px;height:38px">${obj.svg}</div>
+      <div class="obj-name">${obj.name}</div>
+      <div class="obj-mass">${obj.mass >= 1 ? obj.mass.toFixed(0) + ' kg' : (obj.mass * 1000).toFixed(0) + ' g'}</div>
+    `;
+    btn.onclick = () => {
+      onSelect(obj);
+      buildObjGrid(gridId, obj.id, onSelect);
+      if(!running) drawStatic(0, 0);
+      if(mode === 'quiz' && !quizAnswered) setupQuiz();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function initGrids() {
+  buildObjGrid('objGrid1', obj1.id, (o) => { obj1 = o; });
+  buildObjGrid('objGrid2', obj2.id, (o) => { obj2 = o; });
+}
+
+// ===================== MODE TOGGLE =====================
+function setMode(m) {
+  mode = m;
+  const sl = document.getElementById('modeSlider');
+  const oBtn = document.getElementById('modeOsserva');
+  const qBtn = document.getElementById('modeQuiz');
+
+  if(m === 'osserva') {
+    oBtn.classList.add('active'); qBtn.classList.remove('active');
+    sl.style.left = oBtn.offsetLeft - 4 + 'px';
+    sl.style.width = oBtn.offsetWidth + 8 + 'px';
+    document.getElementById('quizPanel').style.display = 'none';
+    document.getElementById('readoutSection').style.display = 'block';
+    document.getElementById('btnLascia').disabled = false;
+  } else {
+    qBtn.classList.add('active'); oBtn.classList.remove('active');
+    sl.style.left = qBtn.offsetLeft - 4 + 'px';
+    sl.style.width = qBtn.offsetWidth + 8 + 'px';
+    document.getElementById('readoutSection').style.display = 'none';
+    document.getElementById('quizPanel').style.display = 'block';
+    setupQuiz();
+    document.getElementById('btnLascia').disabled = true;
+  }
+  resetSim();
+}
+
+// ===================== QUIZ =====================
+const QUIZ_POOL = [
+  {
+    gen: (o1, o2, air) => ({
+      q: `Stai per lanciare <strong>${o1.name}</strong> (${o1.mass >= 1 ? o1.mass.toFixed(0)+'kg' : (o1.mass*1000).toFixed(0)+'g'}) e <strong>${o2.name}</strong> (${o2.mass >= 1 ? o2.mass.toFixed(0)+'kg' : (o2.mass*1000).toFixed(0)+'g'}) dalla torre. ${air ? 'C\'è resistenza dell\'aria.' : 'Siamo nel vuoto.'} Chi arriva prima?`,
+      opts: [
+        { text: `Il ${o1.name} — è più ${o1.mass > o2.mass ? 'pesante' : 'leggero'}`, correct: false },
+        { text: `Il ${o2.name} — è più ${o2.mass > o1.mass ? 'pesante' : 'leggero'}`, correct: false },
+        { text: air && Math.abs(Math.sqrt(o1.mass/o1.drag) - Math.sqrt(o2.mass/o2.drag)) > 0.3
+               ? (Math.sqrt(o1.mass/o1.drag) > Math.sqrt(o2.mass/o2.drag) ? `Il ${o1.name} — più denso, meno frenato` : `Il ${o2.name} — più denso, meno frenato`)
+               : 'Arrivano insieme — la massa non cambia il tempo di caduta nel vuoto',
+          correct: true },
+      ],
+      feedback: air
+        ? `Con aria: la resistenza dipende da densità e forma. Oggetti più densi e aerodinamici cadono più veloci. Nel <em>vuoto</em> invece cadrebbero insieme!`
+        : `Nel vuoto: Galileo dimostrò che <em>h = ½gt²</em> non dipende dalla massa. Tutti i corpi cadono ugualmente!`
+    })
+  },
+  {
+    gen: (o1, o2, air) => ({
+      q: `Dopo <strong>2 secondi</strong> di caduta libera nel vuoto, quanta strada ha percorso il ${o1.name}?`,
+      opts: [
+        { text: '9.81 m — ha raggiunto v = g·t', correct: false },
+        { text: '19.6 m — h = ½·g·t² = ½·9.81·4 ≈ 19.6 m', correct: true },
+        { text: '39.2 m — il doppio perché è pesante', correct: false },
+      ],
+      feedback: `<em>h = ½ · g · t²</em> = ½ × 9.81 × 2² = <strong>19.6 m</strong>. La velocità invece è v = g·t = 19.6 m/s.`
+    })
+  },
+  {
+    gen: (o1, o2, air) => ({
+      q: `Aristotele sosteneva che oggetti più pesanti cadono più veloci. Quale esperimento smentisce questa idea?`,
+      opts: [
+        { text: 'Basta osservare: una foglia cade più lento di un sasso', correct: false },
+        { text: 'Nel vuoto, tutti gli oggetti cadono alla stessa velocità', correct: true },
+        { text: 'La foglia è più grande, quindi ha più attrito — non c\'entra la massa', correct: false },
+      ],
+      feedback: `La foglia cade lenta per la <em>resistenza dell'aria</em>, non per la massa! Nel vuoto cadrebbero insieme. Galileo lo capì ragionando per assurdo: se unisci sasso+foglia, il sistema è più pesante ma i due si frenano a vicenda — contraddizione!`
+    })
+  }
+];
+
+let currentQuiz = null;
+
+function setupQuiz() {
+  quizAnswered = false;
+  const template = QUIZ_POOL[Math.floor(Math.random() * QUIZ_POOL.length)];
+  currentQuiz = template.gen(obj1, obj2, airOn);
+
+  // Shuffle options
+  const opts = [...currentQuiz.opts].sort(() => Math.random() - 0.5);
+
+  document.getElementById('quizQ').innerHTML = currentQuiz.q;
+  const btns = document.getElementById('quizBtns');
+  btns.innerHTML = '';
+  opts.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'quiz-btn';
+    b.textContent = opt.text;
+    b.onclick = () => answerQuiz(opt.correct, btns, b, currentQuiz.feedback);
+    btns.appendChild(b);
+  });
+  document.getElementById('quizFeedback').classList.remove('show');
+  document.getElementById('quizFeedback').textContent = '';
+}
+
+function answerQuiz(correct, btns, clicked, feedback) {
+  if(quizAnswered) return;
+  quizAnswered = true;
+
+  // Mark all
+  Array.from(btns.children).forEach(b => {
+    b.disabled = true;
+    // find correct
+    const isCorrect = QUIZ_POOL.some(qp => {
+      const q = qp.gen(obj1, obj2, airOn);
+      return q.opts.some(o => o.text === b.textContent && o.correct);
+    }) || currentQuiz.opts.some(o => o.text === b.textContent && o.correct);
+    if(isCorrect) b.classList.add('correct');
+  });
+  if(!correct) clicked.classList.add('wrong');
+
+  const fb = document.getElementById('quizFeedback');
+  fb.innerHTML = (correct ? '✓ Esatto! ' : '✗ Non proprio. ') + feedback;
+  fb.classList.add('show');
+
+  // Enable launch
+  document.getElementById('btnLascia').disabled = false;
+}
+
+function showQuiz() {
+  // Flash quiz panel
+  const qp = document.getElementById('quizPanel');
+  qp.style.border = '3px solid #d4a520';
+  setTimeout(() => qp.style.border = '2px solid #a0774a', 600);
+}
+
+// ===================== INIT =====================
+function init() {
+  resizeCanvas();
+  initGrids();
+  buildTowerOffscreen();
+
+  // Init air slider position
+  setTimeout(() => {
+    const sl = document.getElementById('airSlider');
+    const offBtn = document.getElementById('airOff');
+    sl.style.left = (offBtn.offsetLeft) + 'px';
+    sl.style.width = offBtn.offsetWidth + 'px';
+
+    const msl = document.getElementById('modeSlider');
+    const mOsserva = document.getElementById('modeOsserva');
+    msl.style.left = mOsserva.offsetLeft + 'px';
+    msl.style.width = mOsserva.offsetWidth + 'px';
+  }, 100);
+
+  drawStatic(0, 0);
+}
+
+window.addEventListener('load', init);
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  if(!running) drawStatic(0, 0);
+  // Re-position sliders
+  setTimeout(() => {
+    setAir(airOn);
+    setMode(mode);
+  }, 50);
+});
+</script>
+</body>
+</html>
